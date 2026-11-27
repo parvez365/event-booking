@@ -5,7 +5,8 @@ import express, {
 } from "express";
 import cors from "cors";
 
-import { userRouter } from "./modules/users/user.route";
+import { authRouter } from "./modules/auth/auth.route";
+import { eventRouter } from "./modules/events/event.route";
 import globalErrorHandler from "./middleware/error.middleware";
 import logger from "./middleware/logger.middleware";
 
@@ -21,7 +22,8 @@ const corsOptions = {
 
     app.use(logger)
 
-    app.use("/api/v1/users", userRouter)
+    app.use("/api/v1/auth", authRouter);
+    app.use("/api/v1/events", eventRouter);
 
 app.get("/", (req: Request, res: Response) => {
     res.status(200).json({
