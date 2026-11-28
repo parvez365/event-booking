@@ -6,7 +6,7 @@ import type {
 import fs from "fs";
 
 const logger = ((req: Request, res: Response, next: NextFunction) => {
-  const logged = `\nMethod: ${req.method} | URL: ${req.url} | Time: ${new Date().toLocaleString()}\n`;
+  const logged = `\nMethod: ${req.method} | URL: ${req.url} | Time: ${new Date().toLocaleString()}`;
     fs.appendFile("logger.txt", logged, (err) => {
         console.log(err);
     })

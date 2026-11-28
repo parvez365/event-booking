@@ -47,23 +47,21 @@ const loginUserFromDB = async (payload: { email: string, password: string }) => 
         throw new Error("Invalid password !");
     }
 
-    const user_rows = user.rows[0];
-
-    if (!user_rows.is_active) {
+    if (!user.rows[0].is_active) {
         throw new Error("Account is inactive !");
     }
 
     const jwtPayload = {
-        id: user_rows.id,
-        name: user_rows.name,
-        email: user_rows.email,
-        role: user_rows.role,
+        id: user.rows[0].id,
+        name: user.rows[0].name,
+        email: user.rows[0].email,
+        role: user.rows[0].role,
     };
 
-    const accessToken = jwt.sign(jwtPayload, config.access_secret, { expiresIn: "1h" })
+    const accessToken = jwt.sign(jwtPayload, config.access_secret, { expiresIn: "1d" })
 
-                         delete user_rows.password;
-    return { accessToken, user: user_rows }
+    delete user.rows[0].password;
+    return { accessToken, user: user.rows[0] };
 };
 
 export const authService = {
