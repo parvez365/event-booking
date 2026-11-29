@@ -35,7 +35,7 @@ const getAllEvents = async (req: Request, res: Response) => {
             error: error
         })
     }
-}
+};
 
 const getSingleEvent = async (req: Request, res: Response) => {
     try {
@@ -45,8 +45,8 @@ const getSingleEvent = async (req: Request, res: Response) => {
         if (result.rowCount === 0) {
             res.status(404).json({
                 success: false,
-                message: "Event not found !",
-            });
+                message: "Event not found !"
+            })
         }
 
         res.status(200).json({
@@ -61,10 +61,36 @@ const getSingleEvent = async (req: Request, res: Response) => {
             error: error
         })
     }
+};
+
+const updateEvent = async (req: Request, res: Response) => {
+    try {
+        const result = await eventService.updateEventFromDB(req.body, req.user?.id)
+
+        if (result.rowCount === 0) {
+            res.status(404).json({
+                success: false,
+                message: "Event not found !",
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Event update successfully !",
+            data: result.rows[0]
+        })
+    } catch (error: any) {
+        res.status(400).json({
+            success: false,
+            message: error?.message,
+            error: error
+        })
+    }
 }
 
 export const eventController = {
     createEvent,
     getAllEvents,
-    getSingleEvent
+    getSingleEvent,
+    updateEvent
 }
