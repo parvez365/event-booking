@@ -3,12 +3,12 @@ import { bookingService } from "./booking.service";
 
 const bookEventTickets = async (req: Request, res: Response) => {
     try {
-        const result = await bookingService.bookEventTicketsIntoDB()
+        const result = await bookingService.bookEventTicketsIntoDB(req.body, req.user?.id as number);
 
-        res.status(200).json({
+        res.status(201).json({
             success: true,
             message: "Ticket booked successfully !",
-            // data: Result.rows[0]
+            data: result.rows[0]
         })
     } catch (error: any) {
         res.status(400).json({

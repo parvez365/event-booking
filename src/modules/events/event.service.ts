@@ -1,7 +1,7 @@
 import { pool } from "../../config/db";
 import type { IEvent } from "./event.interface";
 
-const createEventIntoDB = async (payload: IEvent, organizerId: string) => {
+const createEventIntoDB = async (payload: IEvent, organizerId: number) => {
     const { title, description, category, date, location, total_seats, price } = payload;
 
     const checkOrganizer = await pool.query(`
@@ -11,7 +11,9 @@ const createEventIntoDB = async (payload: IEvent, organizerId: string) => {
     `, [organizerId]);
 
     if (checkOrganizer.rowCount === 0) {
-        throw new Error("Invalid organizer ID");
+        const err: any = new Error("User is not an organizer !");
+        err.status = 403;
+        throw err;
     }
 
     const result = await pool.query(`
@@ -31,37 +33,34 @@ const getAllEventsFromDB = async () => {
 
 const getSingleEventFromDB = async (id: string) => {
     const result = await pool.query(`
-        SELECT events.*, json_build_object('id', users.id, 'name', users.name, 'email', users.email) AS organizer
-        FROM events
+        SELECT events.*, json_build_object('id', users.id, 'name', users.name, 'email', users.email) AS organizer FROM events
         JOIN users ON users.id = events.organizer_id
         WHERE events.id = $1;
     `, [id])
     return result;
 };
 
-const updateEventFromDB = async (payload: Partial<IEvent>, organizerId: string) => {
-    const { title, description, category, date, location, total_seats, price } = payload;
+const updateEventFromDB = async (payload: Partial<IEvent>, organizerId: number) => {
+    const {id, title, description, category, date, location, total_seats, price } = payload;
 
     let available_seats: number | null = null;
 
-    // if (total_seats !== undefined) {
-    //     const soldRes = await pool.query(`
-    //         SELECT COALESCE(SUM(tickets_booked), 0)::int AS sold
-    //         FROM bookings
-    //         WHERE event_id = $1 AND status = 'confirmed'
-    //     `,[id])
+    if (total_seats !== undefined) {
+        const soldRes = await pool.query(`
+            SELECT COALESCE(SUM(tickets_booked), 0)::int AS sold FROM bookings
+            WHERE event_id = $1 
+            AND status = 'confirmed'
+        `,[id])
+        const sold = soldRes.rows[0].sold;
 
-    //     const sold = soldRes.rows[0].sold;
-    //     if (total_seats < sold) {
-    //         const err: any = new Error(`
-    //             Cannot set total_seats to ${total_seats}: ${sold} already sold
-    //         `);
-    //         err.status = 400;
-    //         throw err;
-    //     }
+        if (total_seats < sold) {
+            const err: any = new Error(`Cannot set total_seats to ${total_seats}: ${sold} already sold`);
+            err.status = 401;
+            throw err;
+        }
 
-    //     available_seats = total_seats - sold;
-    // }
+        available_seats = total_seats - sold;
+    }
 
     const result = await pool.query(`
         UPDATE events
@@ -77,7 +76,7 @@ const updateEventFromDB = async (payload: Partial<IEvent>, organizerId: string) 
 
         WHERE organizer_id = $9
         RETURNING *
-    `, [title ?? null, 
+    `, [ title ?? null, 
         description ?? null, 
         category ?? null, 
         date ?? null,
@@ -85,8 +84,7 @@ const updateEventFromDB = async (payload: Partial<IEvent>, organizerId: string) 
         total_seats ?? null,
         available_seats,
         price ?? null,
-        organizerId
-        ]);
+        organizerId ]);
 
     return result;
 };

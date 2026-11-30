@@ -3,7 +3,7 @@ import { eventService } from "./event.service";
 
 const createEvent = async (req: Request, res: Response) => {
     try {
-        const result = await eventService.createEventIntoDB(req.body, req.user?.id);
+        const result = await eventService.createEventIntoDB(req.body, req.user?.id as number);
 
         res.status(201).json({
             success: true,
@@ -65,7 +65,7 @@ const getSingleEvent = async (req: Request, res: Response) => {
 
 const updateEvent = async (req: Request, res: Response) => {
     try {
-        const result = await eventService.updateEventFromDB(req.body, req.user?.id)
+        const result = await eventService.updateEventFromDB(req.body, req.user?.id as number);
 
         if (result.rowCount === 0) {
             res.status(404).json({

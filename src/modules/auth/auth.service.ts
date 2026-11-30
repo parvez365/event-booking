@@ -14,11 +14,15 @@ const signupUserIntoDB = async (payload: IUser) => {
     `, [email])
 
     if (existingEmail.rowCount) {
-        throw new Error("Email already registered !")
+        const err: any = new Error("Email already registered !");
+        err.status = 409;
+        throw err;
     }
 
     if (role && !['attendee', 'organizer'].includes(role)) {
-        throw new Error("Invalid role. Allowed: attendee, organizer !")
+        const err: any = new Error("Invalid role. Allowed: attendee, organizer !");
+        err.status = 400;
+        throw err;
     }
 
     const result = await pool.query(`
@@ -39,16 +43,22 @@ const loginUserFromDB = async (payload: { email: string, password: string }) => 
     `, [email])
 
     if (user.rowCount === 0) {
-        throw new Error("Invalid credentials!!");
+        const err: any = new Error("Invalid credentials !");
+        err.status = 401;
+        throw err;
     }
 
     const matchPassword = await bcrypt.compare(password, user.rows[0].password);
     if (!matchPassword) {
-        throw new Error("Invalid password !");
+        const err: any = new Error("Invalid password !");
+        err.status = 401;
+        throw err;
     }
 
     if (!user.rows[0].is_active) {
-        throw new Error("Account is inactive !");
+        const err: any = new Error("Account is inactive !");
+        err.status = 401;
+        throw err;
     }
 
     const jwtPayload = {
