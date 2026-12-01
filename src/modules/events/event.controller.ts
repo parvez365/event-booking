@@ -86,11 +86,37 @@ const updateEvent = async (req: Request, res: Response) => {
             error: error
         })
     }
-}
+};
+
+const deleteEvent = async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+        const result = await eventService.deleteEventFromDB(id as string, req.user?.id as number);
+
+        if (result.rowCount === 0) {
+            res.status(404).json({
+                success: false,
+                message: "Event not found !",
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Event deleted successfully !"
+        })
+    } catch (error: any) {
+        res.status(400).json({
+            success: false,
+            message: error?.message,
+            error: error
+        })
+    }
+};
 
 export const eventController = {
     createEvent,
     getAllEvents,
     getSingleEvent,
-    updateEvent
+    updateEvent,
+    deleteEvent
 }

@@ -6,8 +6,7 @@ const createEventIntoDB = async (payload: IEvent, organizerId: number) => {
 
     const checkOrganizer = await pool.query(`
         SELECT * FROM users 
-        WHERE id = $1 
-        AND role = 'organizer'
+        WHERE id = $1 AND role = 'organizer'
     `, [organizerId]);
 
     if (checkOrganizer.rowCount === 0) {
@@ -31,17 +30,18 @@ const getAllEventsFromDB = async () => {
     return result;
 };
 
-const getSingleEventFromDB = async (id: string) => {
+const getSingleEventFromDB = async (eventId: string) => {
     const result = await pool.query(`
-        SELECT events.*, json_build_object('id', users.id, 'name', users.name, 'email', users.email) AS organizer FROM events
-        JOIN users ON users.id = events.organizer_id
-        WHERE events.id = $1;
-    `, [id])
+        SELECT e.id, e.title, e.description, e.category, e.date, e.location, e.total_seats, e.available_seats, e.price, e.organizer_id,
+        json_build_object('id', u.id, 'name', u.name, 'email', u.email) AS organizer, e.created_at, e.updated_at FROM events e
+        JOIN users u ON u.id = e.organizer_id
+        WHERE e.id = $1
+    `, [eventId])
     return result;
 };
 
 const updateEventFromDB = async (payload: Partial<IEvent>, organizerId: number) => {
-    const {id, title, description, category, date, location, total_seats, price } = payload;
+    const { id, title, description, category, date, location, total_seats, price } = payload;
 
     let available_seats: number | null = null;
 
@@ -50,7 +50,7 @@ const updateEventFromDB = async (payload: Partial<IEvent>, organizerId: number) 
             SELECT COALESCE(SUM(tickets_booked), 0)::int AS sold FROM bookings
             WHERE event_id = $1 
             AND status = 'confirmed'
-        `,[id])
+        `, [id])
         const sold = soldRes.rows[0].sold;
 
         if (total_seats < sold) {
@@ -76,11 +76,11 @@ const updateEventFromDB = async (payload: Partial<IEvent>, organizerId: number) 
 
         WHERE organizer_id = $9
         RETURNING *
-    `, [ title ?? null, 
-        description ?? null, 
-        category ?? null, 
+    `,[ title ?? null,
+        description ?? null,
+        category ?? null,
         date ?? null,
-        location ?? null, 
+        location ?? null,
         total_seats ?? null,
         available_seats,
         price ?? null,
@@ -89,9 +89,49 @@ const updateEventFromDB = async (payload: Partial<IEvent>, organizerId: number) 
     return result;
 };
 
+const deleteEventFromDB = async (eventId: string, organizerId: number) => {
+
+    const event = await pool.query(`
+        SELECT organizer_id FROM events
+        WHERE id = $1
+    `, [eventId])
+
+    if (event.rowCount === 0) {
+        const err: any = new Error("Event not found !");
+        err.status = 404;
+        throw err;
+    }
+
+    if (event.rows[0].organizer_id !== organizerId) {
+        const err: any = new Error("Not the owner of this event !");
+        err.status = 403;
+        throw err;
+    }
+
+    const confirmed = await pool.query(`
+        SELECT 1 FROM bookings 
+        WHERE event_id = $1 AND status = 'confirmed' 
+        LIMIT 1
+    `, [eventId]);
+
+    if (confirmed.rows.length > 0) {
+        const err: any = new Error("Event has confirmed bookings !");
+        err.status = 401;
+        throw err;
+    }
+
+    const result = await pool.query(`
+        DELETE FROM events 
+        WHERE id = $1
+    `, [eventId]);
+
+    return result;
+}
+
 export const eventService = {
     createEventIntoDB,
     getAllEventsFromDB,
     getSingleEventFromDB,
-    updateEventFromDB
+    updateEventFromDB,
+    deleteEventFromDB
 }
