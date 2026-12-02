@@ -1,13 +1,13 @@
 import { pool } from "../../config/db";
 import type { IEvent } from "./event.interface";
 
-const createEventIntoDB = async (payload: IEvent, organizerId: number) => {
+const createEventIntoDB = async (payload: IEvent, organizerIdFromDC: number) => {
     const { title, description, category, date, location, total_seats, price } = payload;
 
     const checkOrganizer = await pool.query(`
         SELECT * FROM users 
         WHERE id = $1 AND role = 'organizer'
-    `, [organizerId]);
+    `, [organizerIdFromDC]);
 
     if (checkOrganizer.rowCount === 0) {
         const err: any = new Error("User is not an organizer !");
@@ -19,7 +19,7 @@ const createEventIntoDB = async (payload: IEvent, organizerId: number) => {
         INSERT INTO events ( title, description, category, date, location, total_seats, available_seats, price, organizer_id )
         VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8)
         RETURNING *
-    `, [title, description, category, date, location, total_seats, price, organizerId]);
+    `, [title, description, category, date, location, total_seats, price, organizerIdFromDC]);
     return result;
 };
 
@@ -30,17 +30,17 @@ const getAllEventsFromDB = async () => {
     return result;
 };
 
-const getSingleEventFromDB = async (eventId: string) => {
+const getSingleEventFromDB = async (eventPrmId: string) => {
     const result = await pool.query(`
         SELECT e.id, e.title, e.description, e.category, e.date, e.location, e.total_seats, e.available_seats, e.price, e.organizer_id,
-        json_build_object('id', u.id, 'name', u.name, 'email', u.email) AS organizer, e.created_at, e.updated_at FROM events e
+                json_build_object('id', u.id, 'name', u.name, 'email', u.email) AS organizer, e.created_at, e.updated_at FROM events e
         JOIN users u ON u.id = e.organizer_id
         WHERE e.id = $1
-    `, [eventId])
+    `, [eventPrmId])
     return result;
 };
 
-const updateEventFromDB = async (payload: Partial<IEvent>, organizerId: number) => {
+const updateEventFromDB = async (payload: Partial<IEvent>, organizerIdFromDC: number) => {
     const { id, title, description, category, date, location, total_seats, price } = payload;
 
     let available_seats: number | null = null;
@@ -84,17 +84,17 @@ const updateEventFromDB = async (payload: Partial<IEvent>, organizerId: number) 
         total_seats ?? null,
         available_seats,
         price ?? null,
-        organizerId ]);
+        organizerIdFromDC ]);
 
     return result;
 };
 
-const deleteEventFromDB = async (eventId: string, organizerId: number) => {
+const deleteEventFromDB = async (eventPrmId: string, organizerIdFromDC: number) => {
 
     const event = await pool.query(`
         SELECT organizer_id FROM events
         WHERE id = $1
-    `, [eventId])
+    `, [eventPrmId])
 
     if (event.rowCount === 0) {
         const err: any = new Error("Event not found !");
@@ -102,7 +102,7 @@ const deleteEventFromDB = async (eventId: string, organizerId: number) => {
         throw err;
     }
 
-    if (event.rows[0].organizer_id !== organizerId) {
+    if (event.rows[0].organizer_id !== organizerIdFromDC) {
         const err: any = new Error("Not the owner of this event !");
         err.status = 403;
         throw err;
@@ -112,7 +112,7 @@ const deleteEventFromDB = async (eventId: string, organizerId: number) => {
         SELECT 1 FROM bookings 
         WHERE event_id = $1 AND status = 'confirmed' 
         LIMIT 1
-    `, [eventId]);
+    `, [eventPrmId]);
 
     if (confirmed.rows.length > 0) {
         const err: any = new Error("Event has confirmed bookings !");
@@ -123,7 +123,7 @@ const deleteEventFromDB = async (eventId: string, organizerId: number) => {
     const result = await pool.query(`
         DELETE FROM events 
         WHERE id = $1
-    `, [eventId]);
+    `, [eventPrmId]);
 
     return result;
 }

@@ -1,17 +1,20 @@
 import type { Request, Response } from "express";
 import { eventService } from "./event.service";
+import sendResponse from "../../utils/sendResponse";
 
 const createEvent = async (req: Request, res: Response) => {
     try {
         const result = await eventService.createEventIntoDB(req.body, req.user?.id as number);
 
-        res.status(201).json({
+        sendResponse(res, {
+            statusCode: 201,
             success: true,
-            message: "Event create successfully !",
+            message: "Event created successfully !",
             data: result.rows[0]
         })
     } catch (error: any) {
-        res.status(400).json({
+        sendResponse(res, {
+            statusCode: 400,
             success: false,
             message: error?.message,
             error: error
@@ -23,13 +26,15 @@ const getAllEvents = async (req: Request, res: Response) => {
     try {
         const result = await eventService.getAllEventsFromDB()
 
-        res.status(200).json({
+        sendResponse(res, {
+            statusCode: 200,
             success: true,
             message: "Event retrieved successfully !",
             data: result.rows
         })
     } catch (error: any) {
-        res.status(400).json({
+        sendResponse(res, {
+            statusCode: 400,
             success: false,
             message: error?.message,
             error: error
@@ -39,23 +44,25 @@ const getAllEvents = async (req: Request, res: Response) => {
 
 const getSingleEvent = async (req: Request, res: Response) => {
     try {
-        const { id } = req.params;
-        const result = await eventService.getSingleEventFromDB(id as string)
+        const result = await eventService.getSingleEventFromDB(req.params.id as string);
 
         if (result.rowCount === 0) {
-            res.status(404).json({
+            sendResponse(res, {
+                statusCode: 404,
                 success: false,
-                message: "Event not found !"
+                message: "Event not found !",
             })
         }
 
-        res.status(200).json({
+        sendResponse(res, {
+            statusCode: 200,
             success: true,
             message: "Event retrieved successfully !",
             data: result.rows[0]
         })
     } catch (error: any) {
-        res.status(400).json({
+        sendResponse(res, {
+            statusCode: 400,
             success: false,
             message: error?.message,
             error: error
@@ -68,19 +75,22 @@ const updateEvent = async (req: Request, res: Response) => {
         const result = await eventService.updateEventFromDB(req.body, req.user?.id as number);
 
         if (result.rowCount === 0) {
-            res.status(404).json({
+            sendResponse(res, {
+                statusCode: 404,
                 success: false,
                 message: "Event not found !",
-            });
+            })
         }
 
-        res.status(200).json({
+        sendResponse(res, {
+            statusCode: 200,
             success: true,
-            message: "Event update successfully !",
+            message: "Event updated successfully !",
             data: result.rows[0]
         })
     } catch (error: any) {
-        res.status(400).json({
+        sendResponse(res, {
+            statusCode: 400,
             success: false,
             message: error?.message,
             error: error
@@ -90,22 +100,24 @@ const updateEvent = async (req: Request, res: Response) => {
 
 const deleteEvent = async (req: Request, res: Response) => {
     try {
-        const { id } = req.params;
-        const result = await eventService.deleteEventFromDB(id as string, req.user?.id as number);
+        const result = await eventService.deleteEventFromDB(req.params.id as string, req.user?.id as number);
 
         if (result.rowCount === 0) {
-            res.status(404).json({
+            sendResponse(res, {
+                statusCode: 404,
                 success: false,
                 message: "Event not found !",
-            });
+            })
         }
 
-        res.status(200).json({
+        sendResponse(res, {
+            statusCode: 200,
             success: true,
-            message: "Event deleted successfully !"
+            message: "Event deleted successfully !",
         })
     } catch (error: any) {
-        res.status(400).json({
+        sendResponse(res, {
+            statusCode: 400,
             success: false,
             message: error?.message,
             error: error
