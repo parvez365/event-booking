@@ -160,13 +160,13 @@ var loginUserFromDB = async (payload) => {
         WHERE email = $1 
     `, [email]);
   if (user.rowCount === 0) {
-    const err = new Error("Invalid credentials !");
+    const err = new Error("Invalid email or password !");
     err.status = 401;
     throw err;
   }
   const matchPassword = await import_bcryptjs.default.compare(password, user.rows[0].password);
   if (!matchPassword) {
-    const err = new Error("Invalid password !");
+    const err = new Error("Invalid email or password !");
     err.status = 401;
     throw err;
   }
@@ -181,9 +181,12 @@ var loginUserFromDB = async (payload) => {
     email: user.rows[0].email,
     role: user.rows[0].role
   };
-  const accessToken = import_jsonwebtoken.default.sign(jwtPayload, env_default.access_secret, { expiresIn: "1d" });
+  const token = import_jsonwebtoken.default.sign(jwtPayload, env_default.access_secret, { expiresIn: "1d" });
   delete user.rows[0].password;
-  return { accessToken, user: user.rows[0] };
+  delete user.rows[0].is_active;
+  delete user.rows[0].created_at;
+  delete user.rows[0].updated_at;
+  return { token, user: user.rows[0] };
 };
 var authService = {
   signupUserIntoDB,
@@ -288,6 +291,34 @@ var getSingleEventFromDB = async (eventPrmId) => {
 };
 var updateEventFromDB = async (payload, organizerIdFromDC) => {
   const { id, title, description, category, date, location, total_seats, price } = payload;
+  const eventRes = await pool.query(`
+        SELECT organizer_id FROM events 
+        WHERE id = $1
+    `, [id]);
+  if (eventRes.rowCount === 0) {
+    const err = new Error("Event not found!");
+    err.status = 404;
+    throw err;
+  }
+  if (eventRes.rows[0].organizer_id !== organizerIdFromDC) {
+    const err = new Error("Not the owner of this event!");
+    err.status = 403;
+    throw err;
+  }
+  const hasAnyField = [
+    title,
+    description,
+    category,
+    date,
+    location,
+    total_seats,
+    price
+  ].some((v) => v !== void 0);
+  if (!hasAnyField) {
+    const err = new Error("Fields is empty to update !");
+    err.status = 400;
+    throw err;
+  }
   let available_seats = null;
   if (total_seats !== void 0) {
     const soldRes = await pool.query(`
@@ -298,7 +329,7 @@ var updateEventFromDB = async (payload, organizerIdFromDC) => {
     const sold = soldRes.rows[0].sold;
     if (total_seats < sold) {
       const err = new Error(`Cannot set total_seats to ${total_seats}: ${sold} already sold`);
-      err.status = 401;
+      err.status = 409;
       throw err;
     }
     available_seats = total_seats - sold;
@@ -315,7 +346,7 @@ var updateEventFromDB = async (payload, organizerIdFromDC) => {
             price           = COALESCE($8, price),
             updated_at      = NOW()
 
-        WHERE organizer_id = $9
+        WHERE id = $9 AND organizer_id = $10
         RETURNING *
     `, [
     title ?? null,
@@ -326,6 +357,7 @@ var updateEventFromDB = async (payload, organizerIdFromDC) => {
     total_seats ?? null,
     available_seats,
     price ?? null,
+    id,
     organizerIdFromDC
   ]);
   return result;
@@ -433,14 +465,8 @@ var getSingleEvent = async (req, res) => {
 };
 var updateEvent = async (req, res) => {
   try {
-    const result = await eventService.updateEventFromDB(req.body, req.user?.id);
-    if (result.rowCount === 0) {
-      sendResponse_default(res, {
-        statusCode: 404,
-        success: false,
-        message: "Event not found !"
-      });
-    }
+    const id = Number(req.params.id);
+    const result = await eventService.updateEventFromDB({ ...req.body, id }, req.user?.id);
     sendResponse_default(res, {
       statusCode: 200,
       success: true,
@@ -703,7 +729,7 @@ var getBookingsUser = async (req, res) => {
       statusCode: 200,
       success: true,
       message: "Bookings retrieved successfully !",
-      data: result.rows[0]
+      data: result.rows
     });
   } catch (error) {
     sendResponse_default(res, {
@@ -741,7 +767,7 @@ var bookingController = {
 // src/modules/bookings/booking.route.ts
 var router3 = (0, import_express3.Router)();
 router3.post("/", auth_middleware_default(User_Role.organizer, User_Role.attendee), bookingController.bookEventTickets);
-router3.get("/", auth_middleware_default(User_Role.attendee), bookingController.getBookingsUser);
+router3.get("/", auth_middleware_default(User_Role.organizer, User_Role.attendee), bookingController.getBookingsUser);
 router3.patch("/:id/cancel", auth_middleware_default(User_Role.organizer, User_Role.attendee), bookingController.cancelBooking);
 var bookingRouter = router3;
 

@@ -21,7 +21,7 @@ const corsOptions = {
     app.use(express.text());
     app.use(express.urlencoded({ extended: true }));
 
-    app.use(logger)
+    app.use(logger);
 
     app.use("/api/v1/auth", authRouter);
     app.use("/api/v1/events", eventRouter);

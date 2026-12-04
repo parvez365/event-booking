@@ -40,7 +40,7 @@ const loginUser = async (req: Request, res: Response) => {
             error: error
         })
     }
-}
+};
 
 export const authController = {
     signupUser,

@@ -43,14 +43,14 @@ const loginUserFromDB = async (payload: { email: string, password: string }) => 
     `, [email])
 
     if (user.rowCount === 0) {
-        const err: any = new Error("Invalid credentials !");
+        const err: any = new Error("Invalid email or password !");
         err.status = 401;
         throw err;
     }
 
     const matchPassword = await bcrypt.compare(password, user.rows[0].password);
     if (!matchPassword) {
-        const err: any = new Error("Invalid password !");
+        const err: any = new Error("Invalid email or password !");
         err.status = 401;
         throw err;
     }
@@ -68,10 +68,14 @@ const loginUserFromDB = async (payload: { email: string, password: string }) => 
         role: user.rows[0].role,
     };
 
-    const accessToken = jwt.sign(jwtPayload, config.access_secret, { expiresIn: "1d" })
+    const token = jwt.sign(jwtPayload, config.access_secret, { expiresIn: "1d" })
 
     delete user.rows[0].password;
-    return { accessToken, user: user.rows[0] };
+    delete user.rows[0].is_active;
+    delete user.rows[0].created_at;
+    delete user.rows[0].updated_at;
+    
+    return { token, user: user.rows[0] };
 };
 
 export const authService = {

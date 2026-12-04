@@ -30,7 +30,7 @@ const getBookingsUser = async (req: Request, res: Response) => {
             statusCode: 200,
             success: true,
             message: "Bookings retrieved successfully !",
-            data: result.rows[0]
+            data: result.rows
         })
     } catch (error: any) {
         sendResponse(res, {

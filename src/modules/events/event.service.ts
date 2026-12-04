@@ -43,6 +43,33 @@ const getSingleEventFromDB = async (eventPrmId: string) => {
 const updateEventFromDB = async (payload: Partial<IEvent>, organizerIdFromDC: number) => {
     const { id, title, description, category, date, location, total_seats, price } = payload;
 
+    const eventRes = await pool.query(`
+        SELECT organizer_id FROM events 
+        WHERE id = $1
+    `, [id]);
+
+    if (eventRes.rowCount === 0) {
+        const err: any = new Error("Event not found!");
+        err.status = 404;
+        throw err;
+    }
+
+    if (eventRes.rows[0].organizer_id !== organizerIdFromDC) {
+        const err: any = new Error("Not the owner of this event!");
+        err.status = 403;
+        throw err;
+    }
+
+    const hasAnyField = [
+        title, description, category, date, location, total_seats, price,
+    ].some((v) => v !== undefined);
+
+    if (!hasAnyField) {
+        const err: any = new Error("Fields is empty to update !");
+        err.status = 400;
+        throw err;
+    }
+
     let available_seats: number | null = null;
 
     if (total_seats !== undefined) {
@@ -55,10 +82,9 @@ const updateEventFromDB = async (payload: Partial<IEvent>, organizerIdFromDC: nu
 
         if (total_seats < sold) {
             const err: any = new Error(`Cannot set total_seats to ${total_seats}: ${sold} already sold`);
-            err.status = 401;
+            err.status = 409;
             throw err;
         }
-
         available_seats = total_seats - sold;
     }
 
@@ -74,17 +100,17 @@ const updateEventFromDB = async (payload: Partial<IEvent>, organizerIdFromDC: nu
             price           = COALESCE($8, price),
             updated_at      = NOW()
 
-        WHERE organizer_id = $9
+        WHERE id = $9 AND organizer_id = $10
         RETURNING *
-    `,[ title ?? null,
-        description ?? null,
-        category ?? null,
-        date ?? null,
-        location ?? null,
-        total_seats ?? null,
+    `, [title ?? null,
+    description ?? null,
+    category ?? null,
+    date ?? null,
+    location ?? null,
+    total_seats ?? null,
         available_seats,
-        price ?? null,
-        organizerIdFromDC ]);
+    price ?? null,
+        id, organizerIdFromDC]);
 
     return result;
 };
@@ -126,7 +152,7 @@ const deleteEventFromDB = async (eventPrmId: string, organizerIdFromDC: number) 
     `, [eventPrmId]);
 
     return result;
-}
+};
 
 export const eventService = {
     createEventIntoDB,

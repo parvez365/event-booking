@@ -72,15 +72,8 @@ const getSingleEvent = async (req: Request, res: Response) => {
 
 const updateEvent = async (req: Request, res: Response) => {
     try {
-        const result = await eventService.updateEventFromDB(req.body, req.user?.id as number);
-
-        if (result.rowCount === 0) {
-            sendResponse(res, {
-                statusCode: 404,
-                success: false,
-                message: "Event not found !",
-            })
-        }
+        const id = Number(req.params.id)
+        const result = await eventService.updateEventFromDB({ ...req.body, id }, req.user?.id as number);
 
         sendResponse(res, {
             statusCode: 200,
