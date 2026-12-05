@@ -102,15 +102,8 @@ const updateEventFromDB = async (payload: Partial<IEvent>, organizerIdFromDC: nu
 
         WHERE id = $9 AND organizer_id = $10
         RETURNING *
-    `, [title ?? null,
-    description ?? null,
-    category ?? null,
-    date ?? null,
-    location ?? null,
-    total_seats ?? null,
-        available_seats,
-    price ?? null,
-        id, organizerIdFromDC]);
+    `, [title ?? null, description ?? null, category ?? null, date ?? null, location ?? null, 
+        total_seats ?? null, available_seats, price ?? null, id, organizerIdFromDC]);
 
     return result;
 };

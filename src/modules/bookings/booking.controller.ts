@@ -29,7 +29,7 @@ const getBookingsUser = async (req: Request, res: Response) => {
         sendResponse(res, {
             statusCode: 200,
             success: true,
-            message: "Bookings retrieved successfully !",
+            message: result.rowCount ? "Bookings retrieved successfully !" : "You are not authorized to access this route !",
             data: result.rows
         })
     } catch (error: any) {

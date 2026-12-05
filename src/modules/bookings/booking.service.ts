@@ -30,7 +30,7 @@ const bookEventTicketsIntoDB = async (payload: IBooking, userIdFromDC: number) =
     }
 
     if (event.available_seats < tickets_booked) {
-        const err: any = new Error("Insufficient seats available !"); // (Sold Out)
+        const err: any = new Error("Insufficient seats available (Sold Out) !");
         err.status = 401;
         throw err;
     }
@@ -71,7 +71,7 @@ const cancelBookingFromDB = async (bookingPrmId: number, userIdFromDC: number ) 
     `, [bookingPrmId]);
 
     if (bookingResult.rowCount === 0) {
-        const err: any = new Error('Booking not found !');
+        const err: any = new Error("Booking not found !");
         err.status = 404;
         throw err;
     }
@@ -79,13 +79,13 @@ const cancelBookingFromDB = async (bookingPrmId: number, userIdFromDC: number ) 
     const booking = bookingResult.rows[0];
 
     if (booking.attendee_id !== userIdFromDC) {
-        const err: any = new Error('You are not allowed to cancel this booking');
+        const err: any = new Error("You are not allowed to cancel this booking !");
         err.status = 403;
         throw err;
     }
     
     if (booking.status === 'cancelled') {
-        const err: any = new Error('Booking is already cancelled');
+        const err: any = new Error("Booking is already cancelled !");
         err.status = 409;
         throw err;
     }
@@ -96,7 +96,7 @@ const cancelBookingFromDB = async (bookingPrmId: number, userIdFromDC: number ) 
     `, [booking.event_id]);
 
     if (eventResult.rows.length === 0) {
-        const err: any = new Error('Event not found');
+        const err: any = new Error("Event not found !");
         err.status = 404;
         throw err;
     }
@@ -104,7 +104,7 @@ const cancelBookingFromDB = async (bookingPrmId: number, userIdFromDC: number ) 
     const event = eventResult.rows[0];
 
     if (new Date(event.date) <= new Date()) {
-        const err: any = new Error('Cannot cancel a booking after the event has started');
+        const err: any = new Error("Cannot cancel a booking after the event has started !");
         err.status = 400;
         throw err;
     }
